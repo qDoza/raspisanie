@@ -230,6 +230,8 @@ body.sheet-open .sheet{transform:none}
 .chips button svg{width:15px;height:15px;flex:none;color:var(--acc)}
 .chips button.sel{background:var(--acc);color:var(--on-acc)}
 .chips button.sel svg{color:inherit}
+.sscope{margin-top:4px}
+.sscope button{padding:9px 13px;font-size:13.5px}
 .sgrp{font-size:13px;color:var(--t2);font-weight:600;margin:10px 4px 0}
 .sgrp b{color:var(--t)}
 .sres{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
@@ -496,7 +498,7 @@ a.r{color:inherit;text-decoration:none}
 
 <script src="access.js"></script>
 <script>
-const APP_VERSION = "v18"; // совпадает с VERSION в sw.js
+const APP_VERSION = "v19"; // совпадает с VERSION в sw.js
 // ===== данные =====
 const GROUPS = ["СПБС25","СПБС26","СПБУ26","СПБУз23","СПБУз24","СПБУз24с","СПБУз25","СПБУз25с","СПБУз26","СПБУз26с","СПД23","СПДГ231","СПДГ232","СПДГ24","СПДГ25","СПДГ26","СПДГ26с","СПИС231","СПИС232","СПИС241","СПИС242","СПИС24с","СПИС251","СПИС252","СПИС25с","СПИСоз22","СПИСоз23","СПИСоз23с","СПКС23","СПКС24","СПКС25","СПКС26","СПКТ26","СПНА26с","СПП24","СПП25","СПП25с","СПП26","СПП26с","СППз23","СППз25","СППз26","СППз26с","СППО261","СППО262","СППО263","СПСА23","СПСА24","СПСА25","СПСА26","СПСА26с","СПТР24","СПТР251","СПТР252","СПТР25с","СПТР261","СПТР262","СПТР26с","СПТРз23","СПТРз24с","СПУК24","СПУК25","СПУК26"];
 const BELLS = [["08:30","10:05"],["10:15","11:50"],["12:35","14:10"],["14:20","15:55"],["16:05","17:35"],["17:45","19:20"],["19:30","21:05"]];
@@ -903,12 +905,52 @@ function searchIndex(){
   items.sort((a,b) => a[0].localeCompare(b[0]) || (a[1].n||0)-(b[1].n||0));
   return { subj: top(subj), teach: top(teach), items };
 }
+// общий файл всех преподавателей колледжа (собирается на сервере вместе с расписанием)
+let searchAll = false, allT, allTLoading = false;
+async function loadAllTeachers(){
+  if (allT || allTLoading) return; allTLoading = true;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  try { const r = await fetch("data/teachers.json", {cache:"no-cache", signal:ctl.signal}); if (r.ok) allT = await r.json(); } catch(e){} finally { clearTimeout(tm); }
+  if (!allT) allT = null; allTLoading = false;
+  if (sheetKind==="search" && searchAll) renderSearch();
+}
+const scopeHTML = () => `<div class="chips sscope"><button class="press ${searchAll?"":"sel"}" data-scope="me"><span>Моя группа</span></button><button class="press ${searchAll?"sel":""}" data-scope="all"><span>Преподаватели · все группы</span></button></div>`;
+function renderSearchAll(raw, q, chip){
+  let h = scopeHTML();
+  if (allT === undefined || allTLoading){ $("shBody").innerHTML = h + `<div class="sres" style="margin-top:14px"><div class="sk"></div><div class="sk"></div></div>`; loadAllTeachers(); return; }
+  if (!allT){ $("shBody").innerHTML = h + `<div class="empty" style="margin-top:16px"><span class="e">📡</span>Не удалось загрузить список преподавателей.<br>Нужен интернет хотя бы один раз.</div>`; return; }
+  const teachers = allT.t;
+  if (!q){
+    h += `<div class="sgrp">Где и когда ведёт пары любой преподаватель колледжа</div><div class="gsec">Все преподаватели · ${teachers.length}</div>`;
+    $("shBody").innerHTML = h + `<div class="chips">${teachers.map(n => chip(n, true)).join("")}</div>`; return;
+  }
+  const match = teachers.map((n,i) => [n,i]).filter(([n]) => low(n).includes(q));
+  const exact = match.length===1 && low(match[0][0])===q;
+  if (match.length && !exact) h += `<div class="gsec">Подсказки</div><div class="chips">${match.slice(0,12).map(([n]) => chip(n, true)).join("")}</div>`;
+  const ids = new Set(match.map(m => m[1])), t = today(), from = fmtISO(t), m = nowM();
+  const found = allT.l.filter(r => ids.has(r[0]) && r[1] >= from);
+  if (!found.length){ $("shBody").innerHTML = h + `<div class="empty" style="margin-top:16px"><span class="e">🔍</span>${match.length ? "У этого преподавателя ближайших пар нет" : `Преподаватель «${esc(raw)}» не найден`}</div>`; return; }
+  h += `<div class="gsec">Ближайшие пары · ${found.length}</div><div class="sres">`;
+  let last = "", i = 0;
+  for (const r of found.slice(0, 60)){
+    const [ti, d, n, start, end, si, room, type, groups] = r, dt = new Date(d+"T00:00"), isT = d === from;
+    if (d !== last){ h += `<div class="gsec" style="margin:${last?"10px":"0"} 4px 0;text-transform:none;letter-spacing:0;font-size:14px">${dayName(dt)}, ${dateStr(dt)}</div>`; last = d; }
+    const l = { n, start, end, title: allT.s[si], room, type, teacher: teachers[ti], typeLabel: groups.split(",").join(", ") };
+    const cls = isT && toM(start)<=m && m<toM(end) ? "now" : (isT && toM(end)<=m ? "done" : "");
+    h += lesHTML(l, i++, cls);
+  }
+  if (found.length > 60) h += `<div class="gap">и ещё ${found.length-60}…</div>`;
+  $("shBody").innerHTML = h + "</div>";
+}
 function renderSearch(){
-  const raw = $("q").value.trim(), q = low(raw), ix = searchIndex();
-  if (!ix){ $("shBody").innerHTML = stateEmpty() || ""; return; }
+  const raw = $("q").value.trim(), q = low(raw);
   const chip = (name, t) => `<button class="press ${low(name)===q?"sel":""}" data-sq="${esc(name)}">${t?IC.user:""}<span>${esc(t?shortName(name):name)}</span></button>`;
+  $("q").placeholder = searchAll ? "Фамилия преподавателя" : "Предмет или преподаватель";
+  if (searchAll) return renderSearchAll(raw, q, chip);
+  const ix = searchIndex();
+  if (!ix){ $("shBody").innerHTML = scopeHTML() + (stateEmpty() || ""); return; }
   const chips = (list, t) => `<div class="chips">${list.map(n => chip(n, t)).join("")}</div>`;
-  let h = `<div class="sgrp">Ищу в расписании группы <b>${esc(state.group)}</b></div>`;
+  let h = scopeHTML() + `<div class="sgrp">Ищу в расписании группы <b>${esc(state.group)}</b></div>`;
   if (!q){
     if (ix.subj.length) h += `<div class="gsec">Предметы</div>` + chips(ix.subj, false);
     if (ix.teach.length) h += `<div class="gsec">Преподаватели</div>` + chips(ix.teach, true);
@@ -962,6 +1004,8 @@ $("scrim").onclick = closeSheet; $("shDone").onclick = closeSheet;
 $("q").oninput = () => sheetKind==="search" ? renderSearch() : renderGroups();
 $("shBody").onclick = e => {
   const b=e.target.closest("[data-g]"); if (b) return pick(b.dataset.g);
+  const sc=e.target.closest("[data-scope]");
+  if (sc){ searchAll = sc.dataset.scope==="all"; if (searchAll && allT === null) allT = undefined; renderSearch(); $("shBody").scrollTop = 0; return; }
   const sq=e.target.closest("[data-sq]");
   if (sq){ $("q").value = sq.dataset.sq; renderSearch(); $("shBody").scrollTop = 0; return; }
   const go=e.target.closest("[data-day]");

@@ -161,7 +161,59 @@ def save(group, days, site_updated, start, end):
     return True
 
 
+def build_teachers():
+    """Общий файл data/teachers.json: пары всех групп по преподавателям, с сегодняшнего дня.
+    Собирается из уже сохранённых data/*.json, без обращения к сайту. Возвращает True, если файл изменился.
+    Формат компактный: t — преподаватели, s — предметы,
+    l — [преп, дата, номер пары, начало, конец, предмет, аудитория, тип, группы]."""
+    today = dt.date.today().isoformat()
+    merged = {}  # одна пара у потока из нескольких групп — одна запись
+    for name in sorted(os.listdir(DATA)):
+        if not name.endswith(".json") or name in ("index.json", "teachers.json"):
+            continue
+        try:
+            g = json.load(open(os.path.join(DATA, name), encoding="utf-8"))
+        except ValueError:
+            continue
+        for date, lessons in g.get("days", {}).items():
+            if date < today:
+                continue
+            for l in lessons:
+                t = l.get("teacher")
+                if not t:
+                    continue
+                key = (t, date, l.get("n"), l.get("start"), l.get("title"), l.get("room"))
+                rec = merged.setdefault(key, {"l": l, "groups": []})
+                rec["groups"].append(g["group"])
+    teachers = sorted({k[0] for k in merged})
+    subjects = sorted({k[4] or "" for k in merged})
+    ti = {t: i for i, t in enumerate(teachers)}
+    si = {s: i for i, s in enumerate(subjects)}
+    rows = []
+    for (t, date, n, start, title, room), rec in sorted(merged.items(), key=lambda kv: (kv[0][1], kv[0][2] or 0, kv[0][0])):
+        l = rec["l"]
+        rows.append([ti[t], date, n, start, l.get("end", ""), si[title or ""], room or "", l.get("type", "other"), ",".join(sorted(rec["groups"]))])
+    out = {"from": today, "t": teachers, "s": subjects, "l": rows}
+    path = os.path.join(DATA, "teachers.json")
+    if os.path.exists(path):
+        try:
+            old = json.load(open(path, encoding="utf-8"))
+            if {k: old.get(k) for k in out} == out:
+                return False
+        except ValueError:
+            pass
+    out["fetched"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    return True
+
+
 def main(argv):
+    if argv[:1] == ["--teachers"]:
+        changed = build_teachers()
+        t = json.load(open(os.path.join(DATA, "teachers.json"), encoding="utf-8"))
+        print(f"teachers.json: {len(t['t'])} преподавателей, {len(t['l'])} пар{'' if changed else ' (без изменений)'}")
+        return 0
     if argv[:1] == ["--parse"]:
         page = open(argv[1], encoding="utf-8").read()
         days, upd = parse_group_page(page)
@@ -190,6 +242,11 @@ def main(argv):
         time.sleep(0.7)
 
     os.makedirs(DATA, exist_ok=True)
+    if not argv:  # полный прогон — пересобираем общий файл преподавателей
+        try:
+            build_teachers()
+        except Exception as e:  # noqa: BLE001
+            print(f"teachers.json: ошибка {e}", file=sys.stderr)
     index_path = os.path.join(DATA, "index.json")
     prev = {}
     if os.path.exists(index_path):
