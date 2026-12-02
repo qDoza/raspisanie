@@ -223,6 +223,17 @@ body.sheet-open .sheet{transform:none}
 .gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .gg button{padding:13px 6px;border-radius:16px;background:var(--card);font-weight:700;font-size:15px;transition:background .3s,color .3s}
 .gg button.sel{background:var(--acc);color:var(--on-acc)}
+/* поиск по предмету и преподавателю */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{display:flex;align-items:center;gap:7px;max-width:100%;padding:10px 14px;border-radius:15px;background:var(--card);font-weight:650;font-size:14.5px;text-align:left;transition:background .3s,color .3s}
+.chips button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips button svg{width:15px;height:15px;flex:none;color:var(--acc)}
+.chips button.sel{background:var(--acc);color:var(--on-acc)}
+.chips button.sel svg{color:inherit}
+.sgrp{font-size:13px;color:var(--t2);font-weight:600;margin:10px 4px 0}
+.sgrp b{color:var(--t)}
+.sres{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.sgo{display:flex;align-items:center;gap:9px;color:var(--acc)!important;font-weight:700}
 .bells{display:grid;gap:8px;padding-bottom:6px}
 .bell{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:20px;background:var(--card)}
 .bell .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:800;color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
@@ -440,7 +451,7 @@ a.r{color:inherit;text-decoration:none}
 <nav class="nav"><div class="in" id="nav">
   <button class="on" data-tab="home" aria-label="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg></button>
   <button data-tab="week" aria-label="Неделя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
-  <button class="mid" id="navGroup" aria-label="Выбрать группу"><div class="c press"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></div></button>
+  <button class="mid" id="navSearch" aria-label="Поиск по предмету и преподавателю"><div class="c press"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></div></button>
   <button data-tab="stats" aria-label="Статистика"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></button>
   <button data-tab="set" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></button>
 </div></nav>
@@ -485,7 +496,7 @@ a.r{color:inherit;text-decoration:none}
 
 <script src="access.js"></script>
 <script>
-const APP_VERSION = "v17"; // совпадает с VERSION в sw.js
+const APP_VERSION = "v18"; // совпадает с VERSION в sw.js
 // ===== данные =====
 const GROUPS = ["СПБС25","СПБС26","СПБУ26","СПБУз23","СПБУз24","СПБУз24с","СПБУз25","СПБУз25с","СПБУз26","СПБУз26с","СПД23","СПДГ231","СПДГ232","СПДГ24","СПДГ25","СПДГ26","СПДГ26с","СПИС231","СПИС232","СПИС241","СПИС242","СПИС24с","СПИС251","СПИС252","СПИС25с","СПИСоз22","СПИСоз23","СПИСоз23с","СПКС23","СПКС24","СПКС25","СПКС26","СПКТ26","СПНА26с","СПП24","СПП25","СПП25с","СПП26","СПП26с","СППз23","СППз25","СППз26","СППз26с","СППО261","СППО262","СППО263","СПСА23","СПСА24","СПСА25","СПСА26","СПСА26с","СПТР24","СПТР251","СПТР252","СПТР25с","СПТР261","СПТР262","СПТР26с","СПТРз23","СПТРз24с","СПУК24","СПУК25","СПУК26"];
 const BELLS = [["08:30","10:05"],["10:15","11:50"],["12:35","14:10"],["14:20","15:55"],["16:05","17:35"],["17:45","19:20"],["19:30","21:05"]];
@@ -565,7 +576,7 @@ const IC = {
   tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'
 };
-function lesHTML(l, i, cls=""){
+function lesHTML(l, i, cls="", extra=""){
   const [tl,col] = TYPE[l.type] || TYPE.other;
   return `<button class="les press ${cls}" style="--i:${i};--c:${col}">
     <div class="line"><div class="ic">${l.n}</div>
@@ -575,7 +586,7 @@ function lesHTML(l, i, cls=""){
       ${l.teacher?`<div>${IC.user}${esc(l.teacher)}</div>`:""}
       ${l.room?`<div>${IC.pin}Аудитория ${esc(l.room)}</div>`:""}
       <div>${IC.tag}${esc(l.typeLabel||tl)}</div>
-      ${l.note?`<div>${IC.info}${esc(l.note)}</div>`:""}
+      ${l.note?`<div>${IC.info}${esc(l.note)}</div>`:""}${extra}
     </div></div></div></button>`;
 }
 function listHTML(ls, clsFn=()=>"", i0=0){
@@ -878,13 +889,63 @@ function renderBells(){
   $("shBody").innerHTML = `<div class="bells">${BELLS.map(([s,e],i) => { const live = m>=toM(s) && m<toM(e);
     return `<div class="bell ${live?"now":""}"><div class="ic">${i+1}</div><b>${i+1} пара</b><div><span>${s} – ${e}</span><small>${live?"идёт сейчас":"по 45 мин, перерыв 5"}</small></div></div>`; }).join("")}</div>`;
 }
+// ----- поиск по предмету и преподавателю (в расписании текущей группы) -----
+const low = s => String(s||"").toLowerCase().replace(/ё/g,"е");
+function searchIndex(){
+  const x = cache[state.group]; if (!x) return null;
+  const subj = new Map(), teach = new Map(), items = [];
+  for (const [d, ls] of Object.entries(x.days)) for (const l of ls){
+    items.push([d, l]);
+    if (l.title) subj.set(l.title, (subj.get(l.title)||0) + 1);
+    if (l.teacher) teach.set(l.teacher, (teach.get(l.teacher)||0) + 1);
+  }
+  const top = m => [...m].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],"ru")).map(e => e[0]);
+  items.sort((a,b) => a[0].localeCompare(b[0]) || (a[1].n||0)-(b[1].n||0));
+  return { subj: top(subj), teach: top(teach), items };
+}
+function renderSearch(){
+  const raw = $("q").value.trim(), q = low(raw), ix = searchIndex();
+  if (!ix){ $("shBody").innerHTML = stateEmpty() || ""; return; }
+  const chip = (name, t) => `<button class="press ${low(name)===q?"sel":""}" data-sq="${esc(name)}">${t?IC.user:""}<span>${esc(t?shortName(name):name)}</span></button>`;
+  const chips = (list, t) => `<div class="chips">${list.map(n => chip(n, t)).join("")}</div>`;
+  let h = `<div class="sgrp">Ищу в расписании группы <b>${esc(state.group)}</b></div>`;
+  if (!q){
+    if (ix.subj.length) h += `<div class="gsec">Предметы</div>` + chips(ix.subj, false);
+    if (ix.teach.length) h += `<div class="gsec">Преподаватели</div>` + chips(ix.teach, true);
+    if (!ix.subj.length) h += `<div class="empty" style="margin-top:16px">В расписании пока нет пар</div>`;
+    $("shBody").innerHTML = h; return;
+  }
+  // подсказки: предметы и преподаватели, где встречается введённый текст
+  const ms = ix.subj.filter(n => low(n).includes(q)), mt = ix.teach.filter(n => low(n).includes(q));
+  if ((ms.length + mt.length) && !(ms.length + mt.length === 1 && low(ms[0]||mt[0])===q))
+    h += `<div class="gsec">Подсказки</div><div class="chips">${[...ms.slice(0,8).map(n => chip(n,false)), ...mt.slice(0,6).map(n => chip(n,true))].join("")}</div>`;
+  const t = today(), from = fmtISO(t), m = nowM();
+  const found = ix.items.filter(([d,l]) => d >= from && (low(l.title).includes(q) || low(l.teacher).includes(q)));
+  if (!found.length){
+    h += `<div class="empty" style="margin-top:16px"><span class="e">🔍</span>Ближайших пар по запросу «${esc(raw)}» нет</div>`;
+    $("shBody").innerHTML = h; return;
+  }
+  h += `<div class="gsec">Ближайшие пары · ${found.length}</div><div class="sres">`;
+  let last = "", i = 0;
+  for (const [d, l] of found.slice(0, 60)){
+    const dt = new Date(d+"T00:00"), isT = d === from;
+    if (d !== last){ h += `<div class="gsec" style="margin:${last?"10px":"0"} 4px 0;text-transform:none;letter-spacing:0;font-size:14px">${dayName(dt)}, ${dateStr(dt)}</div>`; last = d; }
+    const cls = isT && toM(l.start)<=m && m<toM(l.end) ? "now" : (isT && toM(l.end)<=m ? "done" : "");
+    const go = `<div class="sgo" data-day="${d}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Открыть этот день</div>`;
+    h += lesHTML(l, i++, cls, go);
+  }
+  if (found.length > 60) h += `<div class="gap">и ещё ${found.length-60}…</div>`;
+  $("shBody").innerHTML = h + "</div>";
+}
+
 function openSheet(kind="groups"){
   sheetKind = kind;
   const sh = $("sheet");
-  sh.classList.toggle("short", kind!=="groups");
-  $("shTitle").textContent = {groups:"Группа", bells:"Звонки", profile:"Профиль"}[kind];
-  $("shSearch").style.display = kind==="groups" ? "" : "none";
-  if (kind==="groups") renderGroups(); else if (kind==="profile") renderProfile(); else renderBells();
+  sh.classList.toggle("short", kind!=="groups" && kind!=="search");
+  $("shTitle").textContent = {groups:"Группа", bells:"Звонки", profile:"Профиль", search:"Поиск"}[kind];
+  $("shSearch").style.display = kind==="groups" || kind==="search" ? "" : "none";
+  $("q").placeholder = kind==="search" ? "Предмет или преподаватель" : "Поиск группы";
+  if (kind==="groups") renderGroups(); else if (kind==="search") renderSearch(); else if (kind==="profile") renderProfile(); else renderBells();
   document.body.classList.add("sheet-open"); $("shBody").scrollTop = 0;
 }
 function closeSheet(){ document.body.classList.remove("sheet-open"); $("q").blur(); $("q").value=""; $("sheet").style.transform=""; }
@@ -895,12 +956,16 @@ function pick(g){
   setTimeout(closeSheet, 160);
   lastCount = null; state.statSel = null; renderTab(true); loadGroup(g).then(() => renderTab(true));
 }
-$("helloGroup").onclick = () => openSheet("groups"); $("navGroup").onclick = () => openSheet("groups");
+$("helloGroup").onclick = () => openSheet("groups"); $("navSearch").onclick = () => openSheet("search");
 $("setGroup").onclick = () => openSheet("groups"); $("setBells").onclick = () => openSheet("bells");
 $("scrim").onclick = closeSheet; $("shDone").onclick = closeSheet;
-$("q").oninput = renderGroups;
+$("q").oninput = () => sheetKind==="search" ? renderSearch() : renderGroups();
 $("shBody").onclick = e => {
   const b=e.target.closest("[data-g]"); if (b) return pick(b.dataset.g);
+  const sq=e.target.closest("[data-sq]");
+  if (sq){ $("q").value = sq.dataset.sq; renderSearch(); $("shBody").scrollTop = 0; return; }
+  const go=e.target.closest("[data-day]");
+  if (go){ e.stopPropagation(); const d=new Date(go.dataset.day+"T00:00"); state.weekStart=mondayOf(d); state.day=Math.min((d.getDay()+6)%7,5); closeSheet(); setTab("week"); renderWeek(0); return; }
   const av=e.target.closest("[data-av]");
   if (av){ const v=av.dataset.av;
     if (v==="photo" && (!store.get("avatarImg") || store.get("avatar")==="photo")) return $("pFile").click();
