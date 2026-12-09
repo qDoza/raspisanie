@@ -144,6 +144,10 @@ def save(group, days, site_updated, start, end):
     if os.path.exists(path):
         try:
             old = json.load(open(path, encoding="utf-8"))
+            # Сайт колледжа иногда на время отдаёт пустую страницу. Пустым расписанием
+            # хорошее не затираем: считаем это ошибкой и оставляем старый файл.
+            if not days and any(old.get("days", {}).values()):
+                raise RuntimeError("сайт вернул пустое расписание, оставлен старый файл")
             if old.get("days") == days and old.get("from") == start.isoformat() and old.get("to") == end.isoformat():
                 return False
         except ValueError:
